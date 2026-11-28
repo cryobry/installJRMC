@@ -21,7 +21,7 @@ Replace the example hosts, usernames, and passwords with your own. Preview the c
 | `-t`, `--target URL_OR_FILE` | Create missing fields on a server or save a snapshot to a new JSON file. |
 | `-n`, `--dry-run` | Preview the fields that would be created. |
 | `-f`, `--field FIELD=TYPE` | Add a missing field or override its type: `string`, `integer`, `list`, or `date`. Repeat for multiple fields. |
-| `-m`, `--mpl PATH ...` | Use [MPL files or directories](#mpl-fallback) to select fields. |
+| `-m`, `--mpl PATH ...` | Use [MPL files or directories containing MPL files](#mpl-file-fallback) to select fields. |
 
 #### `--source` and `--target` URLs with username and password
 
@@ -49,6 +49,7 @@ If both Media Center instances are running on the computer where you run the scr
 python3 mc-field-copy --source http://username:password@localhost:52199 --target http://username:password@localhost:52198 --dry-run
 ```
 
+<!-- markdownlint-disable MD033 -->
 <details>
 <summary>Launching a second instance as a separate user on Linux</summary>
 
@@ -72,6 +73,7 @@ vncviewer localhost:3
 In the second instance, open **Tools > Options > Media Network**, enable **Use Media Network**, and set its port to a different unused port, such as `52198`. The VNC display number is only for connecting to the desktop and configuring MC; use the Media Network ports in `--source` and `--target`.
 
 </details>
+<!-- markdownlint-enable MD033 -->
 
 #### One MC library at a time (save and restore fields from file)
 
@@ -89,7 +91,10 @@ Now switch Media Center to the target library. Use the JSON file as `--source` a
 python3 mc-field-copy --source fields.json --target http://username:password@localhost:52199 --dry-run
 ```
 
-After reviewing the preview, rerun without `--dry-run`. The snapshot includes field names, types, and calculated expressions, not tracks, field values, or server credentials.
+After reviewing the preview, rerun without `--dry-run`. New snapshots retain all
+attributes returned for named fields by `Library/Fields`, not tracks, per-track
+values, or server credentials. Older snapshots still work but may omit attributes
+that a future version of the script could use.
 
 ## Field types
 
@@ -102,7 +107,15 @@ The script preserves types that MCWS can create and maps the others to supported
 | Date (Unix timestamp), like `Last Played` | `integer` |
 | Decimal, Path and others | `string` |
 
-**Note:** `SavedInTag` and `DefaultSearchField` flags are saved from the source but `CreateField()` currently doesn't support them on the target.
+The source's `SavedInTag` and `DefaultSearchField` flags are copied using the
+`SaveInTags` and `DefaultSearchField` parameters. This requires a target MC build
+that supports these `CreateField()` parameters. When source `Type` metadata is
+unavailable, the target's defaults apply.
+
+Only known `CreateField()` parameters are sent to the target. For example,
+`Library/Fields` uses `Type` for a list of flags, while `CreateField()` uses
+`Type` for the data type. Other attributes are retained in snapshots even when
+the script cannot currently apply them.
 
 Use `--field "Moods=list"` with `--source` or `--mpl` to create `Moods` as a list, even if it wasn't in the source or export.
 

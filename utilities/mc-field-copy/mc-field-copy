@@ -37,11 +37,12 @@ def scan(files):
     """Return {field name: set of observed values} across all MPL items."""
     fields = {}
     for f in files:
-        for _, el in ET.iterparse(f):
-            if el.tag == "Field" and el.get("Name"):
-                fields.setdefault(el.get("Name"), set()).add(el.text or "")
-            elif el.tag == "Item":
-                el.clear()
+        with f.open("rb") as file:
+            for _, el in ET.iterparse(file):
+                if el.tag == "Field" and el.get("Name"):
+                    fields.setdefault(el.get("Name"), set()).add(el.text or "")
+                elif el.tag == "Item":
+                    el.clear()
     return fields
 
 
@@ -58,7 +59,7 @@ class MCWS:
     def __init__(self, url):
         parts = urllib.parse.urlsplit(url)
         if not parts.scheme or not parts.hostname:
-            sys.exit(f"Invalid URL {url!r}; expected e.g. http://user@host:52199")
+            sys.exit(f"Invalid URL {url!r}; expected e.g. http://username:password@host:52199 (or similar)")
         user = urllib.parse.unquote(parts.username) if parts.username else None
         password = urllib.parse.unquote(parts.password) if parts.password is not None else None
         if user and password is None:
@@ -107,9 +108,7 @@ def load_fields(path):
 
 
 def save_fields(path, fields):
-    attributes = ("Name", "DataType", "Type", "EditType", "Expression")
-    snapshot = [{key: field[key] for key in attributes if key in field}
-                for field in fields.values() if field.get("Name")]
+    snapshot = [field for field in fields.values() if field.get("Name")]
     try:
         with path.open("x", encoding="utf-8") as file:
             json.dump(snapshot, file, ensure_ascii=False, indent=2)
@@ -185,12 +184,17 @@ def main():
         if src:
             kind = SOURCE_TYPES.get(src.get("DataType", ""), "string")
             expression = src.get("Expression", "")
-            flags = [flag for flag in src.get("Type", "").split(";")
-                     if flag in {"SavedInTag", "DefaultSearchField"}]
+            flags = {}
+            if "Type" in src:
+                source_flags = {flag.strip() for flag in src["Type"].split(";")}
+                flags = {
+                    "SaveInTags": "1" if "SavedInTag" in source_flags else "0",
+                    "DefaultSearchField": "1" if "DefaultSearchField" in source_flags else "0",
+                }
             origin = f"source {src.get('DataType')}"
         else:
             kind, expression, origin = infer_type(values), "", "inferred"
-            flags = []
+            flags = {}
         if key in overrides:
             kind, origin = overrides[key][1], "override"
         new.append((name, kind, expression, origin, flags))
@@ -209,7 +213,7 @@ def main():
         calc = f" = {expression}" if expression else ""
         print(f"{'would create' if args.dry_run else 'creating'}: {name} ({kind}, {origin}){calc}")
         if not args.dry_run:
-            params = {"Name": name, "Type": [kind, *flags]}
+            params = {"Name": name, "Type": kind, **flags}
             if expression:
                 params["Expression"] = expression
             mc.call("Library/CreateField", **params)
