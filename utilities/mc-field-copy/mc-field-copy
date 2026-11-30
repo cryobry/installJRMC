@@ -16,6 +16,9 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+DEFAULT_SAVE_IN_TAGS = True
+DEFAULT_SEARCH_FIELD = False
+
 INTEGER = re.compile(r"^-?\d+$")
 TYPES = ("string", "integer", "list", "date")
 # MCWS DataType -> CreateField type; unlisted types (Decimal, Path, ...) become string.
@@ -181,10 +184,13 @@ def main():
         if key in existing or (key in MPL_ONLY and key not in overrides):
             continue
         src = source.get(key)
+        flags = {
+            "SaveInTags": "1" if DEFAULT_SAVE_IN_TAGS else "0",
+            "DefaultSearchField": "1" if DEFAULT_SEARCH_FIELD else "0",
+        }
         if src:
             kind = SOURCE_TYPES.get(src.get("DataType", ""), "string")
             expression = src.get("Expression", "")
-            flags = {}
             if "Type" in src:
                 source_flags = {flag.strip() for flag in src["Type"].split(";")}
                 flags = {
@@ -194,7 +200,6 @@ def main():
             origin = f"source {src.get('DataType')}"
         else:
             kind, expression, origin = infer_type(values), "", "inferred"
-            flags = {}
         if key in overrides:
             kind, origin = overrides[key][1], "override"
         new.append((name, kind, expression, origin, flags))

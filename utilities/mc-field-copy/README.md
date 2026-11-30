@@ -1,8 +1,8 @@
 # mc-field-copy
 
-Recreate your custom (user) library fields on another JRiver Media Center installation without setting them up by hand. `mc-field-copy` reads field definitions from the old installation through the Media Center Web Service (MCWS) and creates only the fields missing from the new one.
+Transfer your custom (user) library fields between JRiver Media Center libraries without setting them up by hand. `mc-field-copy` reads field definitions from the source library and creates only the fields missing from the target using the Media Center Web Service ([MCWS](https://wiki.jriver.com/index.php/Web_Service_Interface)).
 
-The script copies field definitions, including calculated expressions. It does not copy tracks, playlists, or per-track values, and it leaves existing fields unchanged. Run it before importing your media into the new library.
+The script copies field definitions, including calculated expressions. It does not copy tracks, playlists, or per-track values, and it leaves existing fields unchanged. Run it before importing your media into the target library.
 
 ## Requirements
 
@@ -41,7 +41,7 @@ If your password contains special characters, percent-encode them: for example, 
 python3 mc-field-copy --source http://username:password@oldpc:52199 --target http://username:password@newpc:52199 --dry-run
 ```
 
-#### Two MC instances on the same computer (using different ports)
+#### Two MC instances on the same machine (using different ports)
 
 If both Media Center instances are running on the computer where you run the script, use `localhost` for both URLs and specify each instance's Media Network port. This example copies from port `52199` to port `52198`:
 
@@ -49,33 +49,7 @@ If both Media Center instances are running on the computer where you run the scr
 python3 mc-field-copy --source http://username:password@localhost:52199 --target http://username:password@localhost:52198 --dry-run
 ```
 
-<!-- markdownlint-disable MD033 -->
-<details>
-<summary>Launching a second instance as a separate user on Linux</summary>
-
-Use containers or TigerVNC `vncserver`, create a separate user account and start Media Center in its own VNC session. Use an unused display: this example uses `:3`. If prompted, set a VNC password for the new account.
-
-```sh
-sudo useradd --create-home jriver-test
-sudo -iu jriver-test
-# In jriver-test user prompt
-vncserver :3 -localhost yes -geometry 1440x900 -autokill \
-  -xstartup /usr/bin/mediacenter36
-exit
-```
-
-Back on your normal desktop, connect to the new session using the same display number:
-
-```sh
-vncviewer localhost:3
-```
-
-In the second instance, open **Tools > Options > Media Network**, enable **Use Media Network**, and set its port to a different unused port, such as `52198`. The VNC display number is only for connecting to the desktop and configuring MC; use the Media Network ports in `--source` and `--target`.
-
-</details>
-<!-- markdownlint-enable MD033 -->
-
-#### One MC library at a time (save and restore fields from file)
+#### One MC library at a time (save and restore fields from an intermediate file)
 
 If you can only open one library at a time, open the source library and save its field definitions to a new JSON file using `--target`:
 
@@ -109,8 +83,10 @@ The script preserves types that MCWS can create and maps the others to supported
 
 The source's `SavedInTag` and `DefaultSearchField` flags are copied using the
 `SaveInTags` and `DefaultSearchField` parameters. This requires a target MC build
-that supports these `CreateField()` parameters. When source `Type` metadata is
-unavailable, the target's defaults apply.
+that supports these `CreateField()` parameters; older builds may silently ignore
+them. When source `Type` metadata is unavailable, the script uses
+`DEFAULT_SAVE_IN_TAGS = True` and `DEFAULT_SEARCH_FIELD = False`, configurable
+near the beginning of the script.
 
 Only known `CreateField()` parameters are sent to the target. For example,
 `Library/Fields` uses `Type` for a list of flags, while `CreateField()` uses
