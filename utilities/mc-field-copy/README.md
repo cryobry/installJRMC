@@ -84,14 +84,14 @@ The script preserves types that MCWS can create and maps the others to supported
 The source's `SavedInTag` and `DefaultSearchField` flags are copied using the
 `SaveInTags` and `DefaultSearchField` parameters. This requires a target MC build
 that supports these `CreateField()` parameters; older builds may silently ignore
-them. When source `Type` metadata is unavailable, the script uses
-`DEFAULT_SAVE_IN_TAGS = True` and `DEFAULT_SEARCH_FIELD = False`, configurable
-near the beginning of the script.
+them. When source `Type` metadata is unavailable, these parameters are not
+derived, and the target's defaults apply unless source attributes provide them.
 
-Only known `CreateField()` parameters are sent to the target. For example,
-`Library/Fields` uses `Type` for a list of flags, while `CreateField()` uses
-`Type` for the data type. Other attributes are retained in snapshots even when
-the script cannot currently apply them.
+Other source attributes are also passed to `CreateField()`. The script translates
+known differences: for example, `Library/Fields` uses `Type` for a list of flags,
+while `CreateField()` uses `Type` for the data type. The target determines
+whether it recognizes the other attributes; matching names and formats are not
+guaranteed for future parameters.
 
 Use `--field "Moods=list"` with `--source` or `--mpl` to create `Moods` as a list, even if it wasn't in the source or export.
 
