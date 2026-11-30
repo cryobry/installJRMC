@@ -38,7 +38,7 @@ If your password contains special characters, percent-encode them: for example, 
 #### Two MC instances on separate machines
 
 ```sh
-python3 mc-field-copy --source http://username:password@oldpc:52199 --target http://username:password@newpc:52199 --dry-run
+python3 mc-field-copy --source http://username:password@sourcehost:52199 --target http://username:password@targethost:52199 --dry-run
 ```
 
 #### Two MC instances on the same machine (using different ports)
@@ -65,10 +65,7 @@ Now switch Media Center to the target library. Use the JSON file as `--source` a
 python3 mc-field-copy --source fields.json --target http://username:password@localhost:52199 --dry-run
 ```
 
-After reviewing the preview, rerun without `--dry-run`. New snapshots retain all
-attributes returned for named fields by `Library/Fields`, not tracks, per-track
-values, or server credentials. Older snapshots still work but may omit attributes
-that a future version of the script could use.
+After reviewing the preview, rerun without `--dry-run`.
 
 ## Field types
 
@@ -81,18 +78,6 @@ The script preserves types that MCWS can create and maps the others to supported
 | Date (Unix timestamp), like `Last Played` | `integer` |
 | Decimal, Path and others | `string` |
 
-The source's `SavedInTag` and `DefaultSearchField` flags are copied using the
-`SaveInTags` and `DefaultSearchField` parameters. This requires a target MC build
-that supports these `CreateField()` parameters; older builds may silently ignore
-them. When source `Type` metadata is unavailable, these parameters are not
-derived, and the target's defaults apply unless source attributes provide them.
-
-Other source attributes are also passed to `CreateField()`. The script translates
-known differences: for example, `Library/Fields` uses `Type` for a list of flags,
-while `CreateField()` uses `Type` for the data type. The target determines
-whether it recognizes the other attributes; matching names and formats are not
-guaranteed for future parameters.
-
 Use `--field "Moods=list"` with `--source` or `--mpl` to create `Moods` as a list, even if it wasn't in the source or export.
 
 You can also create fields without a source or MPL file. For example, preview adding two fields to the local target:
@@ -103,7 +88,7 @@ python3 mc-field-copy -f "Moods=list" --field "Review Date=date" --dry-run
 
 ## MPL file fallback
 
-If the old server is unavailable, use `--mpl` to find field names in exported playlists. Pass one or more files or directories. Directories are searched recursively for `.mpl` files.
+If the source server is unavailable, use `--mpl` to find field names in exported playlists. Pass one or more files or directories. Directories are searched recursively for `.mpl` files.
 
 ```sh
 python3 mc-field-copy --target http://username:password@localhost:52199 --mpl ~/exports/ --dry-run
